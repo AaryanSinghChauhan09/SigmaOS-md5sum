@@ -87,7 +87,7 @@ pub fn md5(data: &[u8]) -> [u8; 16] {
             a = d;
             d = c;
             c = b;
-            b = b.wrapping_add(res);
+            b = res;
         }
         a0 = a0.wrapping_add(a);
         b0 = b0.wrapping_add(b);
