@@ -102,7 +102,178 @@ pub fn md5(data: &[u8]) -> [u8; 16] {
     out
 }
 
+/// Streaming MD5 context for hashing large inputs without buffering.
+#[derive(Debug)]
+pub struct Md5Ctx {
+    state: [u32; 4],
+    buf: [u8; 64],
+    buf_len: usize,
+    total_len: u64,
+}
+
+impl Default for Md5Ctx {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Md5Ctx {
+    /// Create a new context in the initial MD5 state.
+    pub fn new() -> Self {
+        Self {
+            state: [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476],
+            buf: [0; 64],
+            buf_len: 0,
+            total_len: 0,
+        }
+    }
+
+    fn compress(&mut self, chunk: &[u8; 64]) {
+        let mut m = [0u32; 16];
+        for (i, w) in m.iter_mut().enumerate() {
+            *w = u32::from_le_bytes([
+                chunk[i * 4],
+                chunk[i * 4 + 1],
+                chunk[i * 4 + 2],
+                chunk[i * 4 + 3],
+            ]);
+        }
+        let [mut a, mut b, mut c, mut d] = self.state;
+        for j in 0..64 {
+            let (round, g_idx) = match j {
+                0..=15 => (0u8, j),
+                16..=31 => (1, (5 * j + 1) % 16),
+                32..=47 => (2, (3 * j + 5) % 16),
+                _ => (3, (7 * j) % 16),
+            };
+            let res = match round {
+                0 => f(a, b, c, d, m[g_idx], S[j], K[j]),
+                1 => g(a, b, c, d, m[g_idx], S[j], K[j]),
+                2 => h(a, b, c, d, m[g_idx], S[j], K[j]),
+                _ => i(a, b, c, d, m[g_idx], S[j], K[j]),
+            };
+            a = d;
+            d = c;
+            c = b;
+            b = res;
+        }
+        self.state[0] = self.state[0].wrapping_add(a);
+        self.state[1] = self.state[1].wrapping_add(b);
+        self.state[2] = self.state[2].wrapping_add(c);
+        self.state[3] = self.state[3].wrapping_add(d);
+    }
+
+    /// Feed bytes into the digest.
+    pub fn update(&mut self, mut data: &[u8]) {
+        self.total_len = self.total_len.wrapping_add(data.len() as u64);
+        if self.buf_len > 0 {
+            let need = 64 - self.buf_len;
+            let take = need.min(data.len());
+            self.buf[self.buf_len..self.buf_len + take].copy_from_slice(&data[..take]);
+            self.buf_len += take;
+            data = &data[take..];
+            if self.buf_len == 64 {
+                let chunk = self.buf;
+                self.compress(&chunk);
+                self.buf_len = 0;
+            }
+        }
+        while data.len() >= 64 {
+            let mut chunk = [0u8; 64];
+            chunk.copy_from_slice(&data[..64]);
+            self.compress(&chunk);
+            data = &data[64..];
+        }
+        if !data.is_empty() {
+            self.buf[..data.len()].copy_from_slice(data);
+            self.buf_len = data.len();
+        }
+    }
+
+    /// Finalize and return the 16-byte digest.
+    pub fn finish(self) -> [u8; 16] {
+        let bit_len = self.total_len.wrapping_mul(8);
+        self.finish_len(bit_len)
+    }
+
+    /// Finalize using an explicit pre-padding bit length.
+    pub fn finish_len(mut self, bit_len: u64) -> [u8; 16] {
+        self.update(&[0x80]);
+        while self.buf_len != 56 {
+            self.update(&[0]);
+        }
+        // Append the 64-bit little-endian bit length without routing through
+        // update(), whose total_len accounting is irrelevant at this point.
+        for i in 0..8 {
+            self.buf[self.buf_len] = ((bit_len >> (8 * i)) & 0xff) as u8;
+            self.buf_len += 1;
+            if self.buf_len == 64 {
+                let chunk = self.buf;
+                self.compress(&chunk);
+                self.buf_len = 0;
+            }
+        }
+        let mut out = [0u8; 16];
+        for (i, w) in self.state.iter().enumerate() {
+            out[i * 4..i * 4 + 4].copy_from_slice(&w.to_le_bytes());
+        }
+        out
+    }
+}
+
+/// Convenience: streaming hex digest of a reader.
+pub fn hex_digest_reader<R: std::io::Read>(mut r: R) -> std::io::Result<String> {
+    let mut ctx = Md5Ctx::new();
+    let mut buf = [0u8; 8192];
+    let mut total: u64 = 0;
+    loop {
+        let n = r.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        total = total.wrapping_add(n as u64);
+        ctx.update(&buf[..n]);
+    }
+    Ok(ctx
+        .finish_len(total.wrapping_mul(8))
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect())
+}
+
 /// Hex-encode digest.
 pub fn hex_digest(data: &[u8]) -> String {
     md5(data).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+#[cfg(test)]
+mod streaming_tests {
+    use super::*;
+
+    #[test]
+    fn streaming_matches_oneshot_across_chunk_boundaries() {
+        for len in [0usize, 1, 55, 56, 63, 64, 65, 127, 128, 1000] {
+            let data: Vec<u8> = (0..len).map(|i| (i * 31 % 251) as u8).collect();
+            let oneshot = hex_digest(&data);
+            let mut ctx = Md5Ctx::new();
+            for chunk in data.chunks(7) {
+                ctx.update(chunk);
+            }
+            let streamed: String = ctx.finish().iter().map(|b| format!("{b:02x}")).collect();
+            assert_eq!(oneshot, streamed, "len={len}");
+        }
+    }
+
+    #[test]
+    fn streaming_reader_matches() {
+        let data = b"The quick brown fox jumps over the lazy dog";
+        let via_reader = hex_digest_reader(&data[..]).unwrap();
+        assert_eq!(hex_digest(data), via_reader);
+    }
+
+    #[test]
+    fn known_vectors() {
+        assert_eq!(hex_digest(b""), "d41d8cd98f00b204e9800998ecf8427e");
+        assert_eq!(hex_digest(b"abc"), "900150983cd24fb0d6963f7d28e17f72");
+    }
 }
