@@ -24,3 +24,7 @@ cargo fmt --check
 ## Component notes
 
 - md5sum — compute MD5 message digest
+
+## Repository Skill
+
+- Read `.agents/skills/sigmaos-md5sum-maintenance/SKILL.md` before changing code, tests, manifests, or documentation.
