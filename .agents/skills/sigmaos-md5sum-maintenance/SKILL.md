@@ -1,6 +1,6 @@
 ---
 name: sigmaos-md5sum-maintenance
-description: Maintain SigmaOS-md5sum (system): md5sum — compute MD5 message digest
+description: "Maintain SigmaOS-md5sum (system): md5sum — compute MD5 message digest"
 ---
 
 # SigmaOS-md5sum Maintenance & Parity Skill
