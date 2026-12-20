@@ -23,7 +23,21 @@ cargo fmt --check
 
 ## Component notes
 
-- md5sum — compute MD5 message digest
+- md5sum(1)-compatible MD5 checksum tool
+- Faithful port of GNU coreutils 9.4 digest.c (HASH_ALGO_MD5) + RFC 1321:
+  getopt_long "bctwz" emulation (permute, unique-prefix long options,
+  bundled shorts), -b/-t binary/text (no-op on Linux), -c check mode,
+  --tag BSD-style output, -z NUL delimiter + filename-escape disable,
+  --ignore-missing/--quiet/--status/--strict/--warn check-mode options.
+- Check engine: getline loop, '#' comments, \n/\r unescape,
+  "MD5 (name) = hex" tagged + standard + BSD-reversed formats,
+  bsd_reversed state machine, hex_equal case-insensitive compare,
+  ngettext plural WARNING summaries, exit-status formula.
+- digest_file streams via libc FILE* (fread/ferror/fclose) matching
+  GNU md5_stream + fclose error semantics; stdin tracked via
+  have_read_stdin Cell for the final fclose(stdin) check.
+- Differential contract: stdout/stderr/exit byte-identical to GNU
+  md5sum 9.4 incl. check-mode edge cases.
 
 ## Repository Skill
 
