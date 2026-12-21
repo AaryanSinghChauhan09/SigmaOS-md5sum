@@ -4,7 +4,7 @@ md5sum — compute MD5 message digest
 
 ## Overview
 
-`SigmaOS-md5sum` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-md5sum` — md5sum — compute MD5 message digest. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
