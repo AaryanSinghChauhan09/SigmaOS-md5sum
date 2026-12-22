@@ -15,7 +15,7 @@
 
 ## Contract
 
-- Provides:  md5sum
+- Provides:  `md5sum`
 depends_on = 
 
 maturity
