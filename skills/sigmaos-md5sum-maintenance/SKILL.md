@@ -13,7 +13,7 @@ Use this skill whenever modifying `SigmaOS-md5sum` code, tests, manifests, or do
 |-------|-------|
 | **Name** | `SigmaOS-md5sum` |
 | **Kebab** | `md5sum` |
-| **Description** | md5sum — compute MD5 message digest |
+| **Description** | Compute MD5 message digest |
 | **Version** | 0.1.0 |
 | **Kind** | component |
 | **Category** | Utilities |

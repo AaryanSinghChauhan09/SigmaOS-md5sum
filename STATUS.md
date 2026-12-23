@@ -3,7 +3,7 @@
 ## Component
 
 - **Name:** SigmaOS-md5sum
-- **Description:** md5sum — compute MD5 message digest
+- **Description:** Compute MD5 message digest
 - **Manifest:** `COMPONENT.toml`
 - **Agent rules:** `AGENTS.md`
 

@@ -4,7 +4,7 @@ tier = 2
 stability = "stable"
 language = "rust"
 license = "GPL-3.0-or-later"
-description = "md5sum — compute MD5 message digest"
+description = "Compute MD5 message digest"
 upstream = []
 
 [contract]

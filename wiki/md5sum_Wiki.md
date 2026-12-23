@@ -1,6 +1,6 @@
 # SigmaOS-md5sum Component Wiki
 
-md5sum — compute MD5 message digest
+Compute MD5 message digest
 
 ## Overview
 

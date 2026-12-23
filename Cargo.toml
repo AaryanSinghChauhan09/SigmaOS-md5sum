@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.75"
 authors = ["SigmaOS Contributors"]
-description = "md5sum — compute MD5 message digest"
+description = "Compute MD5 message digest"
 license = "GPL-3.0-or-later"
 publish = false
 

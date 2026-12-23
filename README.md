@@ -1,6 +1,6 @@
 # SigmaOS-md5sum
 
-- **Description:** md5sum — compute MD5 message digest
+- **Description:** Compute MD5 message digest
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~1924 non-empty LOC
 - **Tests:** `tests/` present
